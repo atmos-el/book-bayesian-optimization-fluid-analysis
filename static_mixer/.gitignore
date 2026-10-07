@@ -1,0 +1,24 @@
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Generated simulations and optimization artifacts
+runs/
+results/
+processor[0-9]*/
+VTK/
+postProcessing/
+*.foam
+*.msh
+log.*
+*.log
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+*~

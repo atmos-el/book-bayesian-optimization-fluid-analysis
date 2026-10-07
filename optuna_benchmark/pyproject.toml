@@ -1,0 +1,19 @@
+[project]
+name = "optuna-benchmark-example"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+  "matplotlib>=3.10,<4",
+  "numpy>=2.2,<3",
+  "optuna>=4.5,<5",
+  "scipy>=1.15,<2",
+  "torch>=2.0",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }

@@ -1,0 +1,22 @@
+{
+  "geometry": {
+    "width": 0.04,
+    "depth": 0.001,
+    "baffle_thickness": 0.002,
+    "inlet_length_ratio": 2.0,
+    "mixing_length_ratio": 5.0,
+    "outlet_length_ratio": 2.0,
+    "baffle_count": 4,
+    "baffle_first_length": 0.25,
+    "baffle_last_length": 0.25,
+    "baffle_stagger": 0.5,
+    "baffle_angle": 20.0
+  },
+  "solver": {
+    "mesh": {"nx": 360, "ny": 40, "mesh_file": "mixer.msh"},
+    "fluid": {"nu": 1e-6, "scalar_diffusivity": 1e-9, "rho": 1000.0},
+    "boundary": {"outlet_velocity": 0.01},
+    "control": {"flow_iterations": 400, "write_interval": 10, "write_generations": 2, "cores": 8},
+    "postprocess": {"vtk_directory": "VTK"}
+  }
+}
