@@ -2,6 +2,7 @@
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
 import numpy as np
 import optuna
 import torch
@@ -198,6 +199,17 @@ def plot_snapshots(snapshots: list[dict[str, np.ndarray | int]], output: Path) -
                     label="$\\log_{10}(\\hat{f}+1)$")
     figure.colorbar(axes[2, 0].collections[0], cax=colorbar_axes[2],
                     label="Log-space absolute error")
+    # Freeze the layout, then frame the reference true-function panel.
+    figure.canvas.draw()
+    figure.set_layout_engine("none")
+    renderer = figure.canvas.get_renderer()
+    bbox = axes[0, 3].get_tightbbox(renderer).transformed(figure.transFigure.inverted())
+    pad = 0.006
+    figure.add_artist(Rectangle(
+        (bbox.x0 - pad, bbox.y0 - pad), bbox.width + 2 * pad, bbox.height + 2 * pad,
+        transform=figure.transFigure, fill=False, edgecolor="red",
+        linestyle="--", linewidth=1.6, zorder=10,
+    ))
     output.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(output, dpi=190)
     plt.close(figure)
