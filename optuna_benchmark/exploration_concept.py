@@ -4,7 +4,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 from scipy.linalg import cho_factor, cho_solve
-from scipy.stats import norm
+from scipy.stats import norm, qmc
 
 
 def peaks(points: np.ndarray) -> np.ndarray:
@@ -83,6 +83,21 @@ def expected_improvement(mean: np.ndarray, deviation: np.ndarray, best: float) -
     return np.maximum(expected, 0.0)
 
 
+def broad_samples() -> np.ndarray:
+    """Twelve points spread over the whole design space (Latin hypercube)."""
+    sampler = qmc.LatinHypercube(d=2, seed=7, optimization="random-cd")
+    return qmc.scale(sampler.random(12), [-3.0, -3.0], [3.0, 3.0])
+
+
+def exploit_samples(broad: np.ndarray) -> np.ndarray:
+    """Six broad points, then six points added around the best of them."""
+    initial = broad[:6]
+    best = initial[np.argmax(peaks(initial))]
+    rng = np.random.default_rng(3)
+    added = np.clip(best + rng.normal(scale=0.5, size=(6, 2)), -2.8, 2.8)
+    return np.vstack((initial, added))
+
+
 def surface_grid():
     axis = np.linspace(-3.0, 3.0, 240)
     x_grid, y_grid = np.meshgrid(axis, axis)
@@ -138,11 +153,59 @@ def draw_local_figure(output_dir: Path) -> None:
                      bbox={"boxstyle": "round,pad=0.25", "fc": "white"})
     # The global optimum is intentionally absent from the observation-only panel.
     format_design_axis(axes[1], "Evaluations observed during local search", show_y_label=False)
-    color_bar_axis = figure.add_axes((0.265, 0.07, 0.47, 0.045))
+    color_bar_axis = figure.add_axes((0.265, 0.13, 0.47, 0.045))
     color_bar = figure.colorbar(filled, cax=color_bar_axis, orientation="horizontal")
     color_bar.set_label("Performance value of the peaks function")
-    figure.subplots_adjust(left=0.045, right=0.99, top=0.90, bottom=0.27, wspace=0.10)
+    figure.subplots_adjust(left=0.045, right=0.99, top=0.90, bottom=0.32, wspace=0.10)
     figure.savefig(output_dir / "local_exploration_peaks.png", dpi=220)
+    plt.close(figure)
+
+
+def draw_sampling_figure(output_dir: Path) -> None:
+    x_grid, y_grid, query = surface_grid()
+    values = peaks(query).reshape(x_grid.shape)
+    levels = np.linspace(-7.0, 9.0, 17)
+    color_map = plt.get_cmap("viridis")
+
+    explore = broad_samples()
+    exploit = exploit_samples(explore)
+
+    # Same canvas and panel size as the local-search figure; eight columns
+    # let three panels sit in the centre with the same width as its two.
+    figure = plt.figure(figsize=(15.8, 4.35))
+    grid = figure.add_gridspec(1, 8)
+    axes = [figure.add_subplot(grid[0, 1:3])]
+    axes += [figure.add_subplot(grid[0, columns], sharex=axes[0], sharey=axes[0])
+             for columns in (slice(3, 5), slice(5, 7))]
+    filled = axes[0].contourf(x_grid, y_grid, values, levels=levels, cmap=color_map)
+    axes[0].contour(x_grid, y_grid, values, levels=levels, colors="white",
+                    linewidths=0.4, alpha=0.65)
+    format_design_axis(axes[0], "True performance function")
+
+    def scatter(axis, points, marker):
+        axis.scatter(points[:, 0], points[:, 1], c=peaks(points), cmap=color_map,
+                     vmin=levels[0], vmax=levels[-1], s=92, marker=marker,
+                     edgecolor="black", linewidth=0.8, zorder=3)
+
+    scatter(axes[1], explore, "o")
+    format_design_axis(axes[1], "Exploration-oriented sampling (12 points)", show_y_label=False)
+
+    scatter(axes[2], exploit[:6], "o")
+    scatter(axes[2], exploit[6:], "D")
+    handles = [
+        axes[2].scatter([], [], marker="o", s=70, c="white", edgecolor="black",
+                        label="Broad initial points (6)"),
+        axes[2].scatter([], [], marker="D", s=60, c="white", edgecolor="black",
+                        label="Added near best point (6)"),
+    ]
+    axes[2].legend(handles=handles, loc="lower right", fontsize=8, framealpha=0.9)
+    format_design_axis(axes[2], "Exploitation-oriented sampling (12 points)", show_y_label=False)
+
+    color_bar_axis = figure.add_axes((0.265, 0.13, 0.47, 0.045))
+    color_bar = figure.colorbar(filled, cax=color_bar_axis, orientation="horizontal")
+    color_bar.set_label("Performance value of the peaks function")
+    figure.subplots_adjust(left=0.045, right=0.99, top=0.90, bottom=0.32, wspace=0.10)
+    figure.savefig(output_dir / "global_sampling_peaks.png", dpi=220)
     plt.close(figure)
 
 
@@ -220,6 +283,7 @@ def main() -> None:
     output_dir = Path("results")
     output_dir.mkdir(parents=True, exist_ok=True)
     draw_local_figure(output_dir)
+    draw_sampling_figure(output_dir)
     draw_global_figure(output_dir)
 
 
