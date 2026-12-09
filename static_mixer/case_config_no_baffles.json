@@ -16,7 +16,7 @@
     "mesh": {"nx": 360, "ny": 40, "mesh_file": "mixer.msh"},
     "fluid": {"nu": 1e-6, "scalar_diffusivity": 1e-9, "rho": 1000.0},
     "boundary": {"outlet_velocity": 0.01},
-    "control": {"flow_iterations": 400, "write_interval": 10, "write_generations": 2, "cores": 8},
+    "control": {"flow_iterations": 400, "write_interval": 10, "write_generations": 2, "cores": 4},
     "postprocess": {"vtk_directory": "VTK"}
   }
 }
